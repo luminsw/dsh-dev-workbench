@@ -449,6 +449,9 @@ export function apply(ctx, config) {
       const dispose = webServer.register({
         kind: "exact",
         path: "/dsh-dev-workbench/status",
+        // DSH 0.3 起 register() 默认 auth: "required"，卡片同源 fetch 会被判未授权；
+        // 该端点只注册在回环 webServer，只读。
+        auth: "anonymous",
         handler: async (_req, res) => {
           try {
             // 设备列表走 2s TTL 缓存 + 最多等 1.2s（首次要拉起 adb server，约 1-3s）；
@@ -479,6 +482,7 @@ export function apply(ctx, config) {
       const dispose = webServer.register({
         kind: "exact",
         path: "/dsh-dev-workbench/ui-action",
+        auth: "anonymous",
         handler: (req, res) => {
           const url = new URL(req.url, "http://127.0.0.1");
           const action = url.searchParams.get("action");
