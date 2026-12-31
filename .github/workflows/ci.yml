@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      dsh_version:
+        description: DSH version from npm
+        required: false
+        default: 0.4.0-rc.2
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: |
+          for f in $(find src scripts -name '*.js' -o -name '*.mjs' | sort); do
+            node --check "$f"
+          done
+          [ -f client.js ] && node --check client.js || true
+
+  compat:
+    runs-on: ubuntu-latest
+    env:
+      DSH_VERSION: ${{ github.event.inputs.dsh_version || '0.4.0-rc.2' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install plugin dependencies
+        run: npm install --no-audit --no-fund --no-package-lock
+      - name: Install DSH runtime
+        run: npm install --prefix "$RUNNER_TEMP/dsh-runtime" --no-audit --no-fund --no-package-lock "@deepseek-ai/dsh@${DSH_VERSION}"
+      - name: DSH compatibility smoke
+        env:
+          DSH_CLI: ${{ runner.temp }}/dsh-runtime/node_modules/@deepseek-ai/dsh/lib/bin.js
+        run: npm run compat
